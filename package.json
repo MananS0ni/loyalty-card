@@ -1,0 +1,23 @@
+{
+  "name": "loyalty-card",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3002",
+    "build": "next build",
+    "start": "next start -p 3002",
+    "test": "node --test lib/loyalty.test.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^7.9.1",
+    "next": "16.4.6",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "tailwindcss": "4.3.3"
+  },
+  "type": "module"
+}
