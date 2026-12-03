@@ -2,30 +2,111 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { ago, intl, post, usePoll, waLink } from "@/lib/client";
-import { Logo, btn, card, input } from "@/components/ui";
+import { Cup, Icon, Logo, Meter, Stamps, btn, card, input } from "@/components/ui";
 
 const visits = (n) => `${n} visit${n === 1 ? "" : "s"}`;
 const first = (n) => (n || "").split(" ")[0] || "there";
 const pretty = (p) => (p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p);
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const bdayText = (b) => `${Number(b.slice(3))} ${MON[Number(b.slice(0, 2)) - 1]}`;
+const daysAway = (t, now) => Math.floor((now - t) / 864e5);
 
-function Wa({ phone, text, children = "WhatsApp" }) {
+const TONES = ["bg-brand-soft text-brand-dark", "bg-accent-soft text-accent-dark", "bg-sage-soft text-sage", "bg-[#f3e6c2] text-[#7a5a14]", "bg-[#ecdfd8] text-[#6b4a3c]"];
+function Avatar({ name, phone, className = "h-10 w-10" }) {
+  const n = name || phone, tone = TONES[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % TONES.length];
+  const ini = name ? name.split(" ").map((w) => w[0]).slice(0, 2).join("") : "#";
+  return <span className={`grid shrink-0 place-items-center rounded-full font-display text-sm font-semibold ${tone} ${className}`} aria-hidden="true">{ini}</span>;
+}
+
+function Wa({ phone, text, children = "WhatsApp", className = "" }) {
   return (
     <a href={waLink(text, intl(phone))} target="_blank" rel="noopener noreferrer"
-      className="shrink-0 rounded-lg bg-wa px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[#187540]">
-      {children}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wa px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#187540] active:scale-[0.98] ${className}`}>
+      <Icon name="chat" className="h-4 w-4" /> {children}
     </a>
   );
 }
 
-function Progress({ c, need }) {
-  const s = Math.min(c.stamps, need);
+// WhatsApp-style preview of the ready message
+function Bubble({ text }) {
+  return (
+    <p className="relative mt-3 rounded-2xl rounded-tl-md bg-bubble px-3.5 py-2.5 text-sm leading-relaxed text-ink/85 before:absolute before:top-0 before:-left-1.5 before:border-8 before:border-transparent before:border-t-bubble before:content-['']">
+      {text}
+    </p>
+  );
+}
+
+function Dots({ have, need }) {
+  const s = Math.min(have, need);
   return (
     <span className="flex items-center gap-2" title={`${s} of ${need} stamps`}>
-      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-brand-soft"><span className="block h-full bg-brand" style={{ width: `${(s / need) * 100}%` }} /></span>
-      <span className="num text-sm text-muted">{s}/{need}</span>
+      <span className="flex gap-1" aria-hidden="true">
+        {Array.from({ length: need }, (_, i) => (
+          <span key={i} className={`h-2 w-2 rounded-full ${i < s ? "bg-brand" : i === need - 1 ? "ring-1 ring-accent ring-inset" : "bg-brand/12"}`} />
+        ))}
+      </span>
+      <span className="num text-xs text-muted">{s}/{need}</span>
     </span>
+  );
+}
+
+function Empty({ icon, title, children }) {
+  return (
+    <div className="px-6 py-14 text-center">
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-full border-2 border-dashed border-brand/25 text-brand/50"><Icon name={icon} className="h-6 w-6" /></span>
+      <p className="mt-4 font-display text-lg font-semibold">{title}</p>
+      <p className="mx-auto mt-1 max-w-xs text-sm text-muted">{children}</p>
+    </div>
+  );
+}
+
+// Reward rules with a live preview of the customer card. Keyed by the saved rule, so it resets after a save.
+function RulesForm({ rule, bdayOffer, onSaved, msg, setMsg }) {
+  const [n, setN] = useState(rule.stamps);
+  const [reward, setReward] = useState(rule.reward);
+  const [offer, setOffer] = useState(bdayOffer);
+  const set = (v) => setN(Math.max(3, Math.min(12, v)));
+  return (
+    <div className="grid gap-6 p-5 sm:p-6 xl:grid-cols-[1fr_17rem]">
+      <form className="space-y-5" onSubmit={async (e) => {
+        e.preventDefault();
+        try { await post("/api/shop", { action: "rule", stamps: Number(n), reward, bdayOffer: offer }); setMsg("Saved. Customer cards show the new rule."); onSaved(); }
+        catch (err) { setMsg(err.message); }
+      }}>
+        <div>
+          <p className="font-medium">Stamps for a reward</p>
+          <p className="text-sm text-muted">Between 3 and 12. Fewer stamps means rewards come sooner.</p>
+          <div className="mt-2 inline-flex items-center rounded-2xl border border-line bg-white p-1">
+            <button type="button" onClick={() => set(n - 1)} aria-label="Fewer stamps" className="grid h-11 w-11 place-items-center rounded-xl text-brand transition hover:bg-brand-soft"><Icon name="minus" /></button>
+            <input name="stamps" type="number" min={3} max={12} required value={n} onChange={(e) => setN(e.target.value)} aria-label="Stamps needed"
+              className="num w-14 bg-transparent text-center font-display text-2xl font-semibold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+            <button type="button" onClick={() => set(Number(n) + 1)} aria-label="More stamps" className="grid h-11 w-11 place-items-center rounded-xl text-brand transition hover:bg-brand-soft"><Icon name="plus" /></button>
+          </div>
+        </div>
+        <label className="block font-medium">Reward
+          <input name="reward" required minLength={2} maxLength={40} value={reward} onChange={(e) => setReward(e.target.value)} className={`${input} mt-1.5 text-base`} />
+        </label>
+        <label className="block font-medium"><span className="flex items-center gap-1.5"><Icon name="cake" className="h-4 w-4 text-accent" /> Birthday offer</span>
+          <input name="bdayOffer" maxLength={80} value={offer} onChange={(e) => setOffer(e.target.value)} className={`${input} mt-1.5 text-base`} />
+          <span className="mt-1 block text-sm font-normal text-muted">Used in this week&apos;s birthday messages.</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className={`${btn} bg-brand text-cream hover:bg-brand-dark`}>Save rules</button>
+          {msg && <p className="fade-in flex items-center gap-1.5 text-sm text-muted" role="status"><Icon name="check" className="h-4 w-4 text-sage" />{msg}</p>}
+        </div>
+      </form>
+
+      <div aria-hidden="true">
+        <p className="mb-2 text-xs text-muted">Customer card preview</p>
+        <div className="grain overflow-hidden rounded-3xl border border-line bg-paper">
+          <div className="bg-brand px-4 py-3 text-cream"><p className="font-display text-base font-semibold">Riya&rsquo;s <i className="font-normal">card</i></p></div>
+          <div className="p-4">
+            <Stamps have={Math.max(1, Math.floor(Number(n) / 2) || 1)} need={Math.max(3, Math.min(12, Number(n) || 3))} size="h-9 w-9" className="gap-2" />
+            <p className="mt-3 text-xs text-muted">Every {Math.max(3, Math.min(12, Number(n) || 3))} stamps = <b className="text-accent">{(reward || "your reward").toLowerCase()}</b></p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -42,7 +123,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     setOrigin(location.origin);
-    QRCode.toDataURL(location.origin + "/join", { margin: 1, width: 320, color: { dark: "#2b1d14", light: "#ffffff" } }).then(setQr);
+    QRCode.toDataURL(location.origin + "/join", { margin: 1, width: 320, color: { dark: "#24170f", light: "#fffaf1" } }).then(setQr);
   }, []);
 
   async function act(action, extra = {}) {
@@ -58,188 +139,234 @@ export default function Dashboard() {
     return r;
   }
 
-  if (!d) return <main className="grid flex-1 place-items-center text-muted">Loading your café…</main>;
+  if (!d) return (
+    <main className="grid flex-1 place-items-center">
+      <span className="flex items-center gap-3 text-muted"><span className="grid h-10 w-10 animate-pulse place-items-center rounded-full bg-brand-soft text-brand motion-reduce:animate-none"><Cup /></span>Opening your café…</span>
+    </main>
+  );
   const need = d.rule.stamps, reward = d.rule.reward;
   const cardUrl = (p) => `${origin}/card/${p}`;
   const q = search.replace(/\s/g, "").toLowerCase();
   const list = q ? d.customers.filter((c) => c.phone.includes(q) || c.name.toLowerCase().replace(/\s/g, "").includes(q)) : d.customers;
   const lc = last?.customer && d.customers.find((c) => c.phone === last.customer.phone);
+  const hour = new Date(d.now).getHours();
+  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const repeatPct = Math.round((d.stats.repeat / d.stats.customers) * 100);
+
+  const tabs = [["customers", "Customers", d.customers.length], ["missed", "We miss you", d.missed.length], ["bdays", "Birthdays", d.birthdays.length], ["rules", "Rewards", null]];
 
   return (
     <div className="flex-1">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Logo />
-          <span className="text-muted">{d.shop.name} · {d.shop.area}</span>
-          <nav className="ml-auto flex flex-wrap gap-4 text-sm">
-            <a href="/join" target="_blank" className="text-brand hover:underline">Customer page</a>
-            <button onClick={() => confirm("Reset the demo to sample data?") && act("reset").then(() => setLast(null))} className="text-muted hover:text-ink">Reset demo</button>
-            <button onClick={async () => { await fetch("/api/login", { method: "DELETE" }); location.href = "/"; }} className="text-muted hover:text-ink">Log out</button>
+      <header className="sticky top-0 z-20 border-b border-line bg-cream/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
+          <Logo sub={`${d.shop.name} · ${d.shop.area}`} />
+          <nav className="ml-auto flex items-center gap-1 text-sm">
+            <span className="num mr-2 hidden rounded-full border border-line bg-paper px-3 py-1.5 text-muted md:inline">{new Date(d.now).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span>
+            <a href="/join" target="_blank" className="flex items-center gap-1.5 rounded-full px-3 py-2 font-medium text-brand hover:bg-brand-soft" title="Customer page"><Icon name="external" className="h-4 w-4" /><span className="hidden sm:inline">Customer page</span></a>
+            <button onClick={() => confirm("Reset the demo to sample data?") && act("reset").then(() => setLast(null))} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-muted hover:bg-brand-soft hover:text-ink" title="Reset demo"><Icon name="reset" className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>
+            <button onClick={async () => { await fetch("/api/login", { method: "DELETE" }); location.href = "/"; }} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-muted hover:bg-brand-soft hover:text-ink" title="Log out"><Icon name="logout" className="h-4 w-4" /><span className="hidden sm:inline">Log out</span></button>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-5 px-4 py-6 lg:grid-cols-[1fr_1.6fr]">
-        <div className="space-y-5">
-          <section className={`${card} p-6`}>
-            <h2 className="font-display text-xl font-semibold">Add a stamp</h2>
-            <p className="text-sm text-muted">Ask for the customer&apos;s mobile number at billing. New numbers get a card automatically.</p>
-            <form className="mt-4 space-y-3" onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.currentTarget, f = new FormData(form);
-              if (await stamp(f.get("phone"), f.get("name"))) form.reset();
-            }}>
-              <input name="phone" required inputMode="numeric" maxLength={13} list="phones" placeholder="Mobile number" className={input} aria-label="Customer mobile number" />
-              <datalist id="phones">{d.customers.map((c) => <option key={c.phone} value={c.phone}>{c.name}</option>)}</datalist>
-              <input name="name" maxLength={40} placeholder="Name (only for new customers)" className={input} aria-label="Customer name" />
-              <button disabled={busy} className={`${btn} w-full bg-brand py-4 text-lg text-cream hover:bg-brand-dark`}>Add stamp</button>
-            </form>
-            {msg && <p className="mt-3 text-sm text-red-700" role="alert">{msg}</p>}
-            {connErr && <p className="mt-3 text-sm text-muted" role="status">{connErr}</p>}
-
-            {lc && (
-              <div key={last.customer.visits + lc.phone} className={`fade-in mt-4 rounded-xl p-4 ${last.reward ? "border-2 border-accent bg-cream" : "bg-brand-soft"}`}>
-                <p className="font-semibold">{last.reward ? `${first(lc.name)} earned a ${reward.toLowerCase()}!` : `Stamp added for ${lc.name || pretty(lc.phone)}`}</p>
-                <p className="text-sm text-muted">{lc.stamps}/{need} stamps · visit {lc.visits}{lc.earned > lc.redeemed ? ` · ${lc.earned - lc.redeemed} reward ready` : ""}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Wa phone={lc.phone} text={last.reward
-                    ? `Hi ${first(lc.name)}, you've earned a ${reward.toLowerCase()} at ${d.shop.name}! Claim it on your next visit. Your card: ${cardUrl(lc.phone)}`
-                    : `Hi ${first(lc.name)}, thanks for visiting ${d.shop.name}! You now have ${lc.stamps}/${need} stamps. Your card: ${cardUrl(lc.phone)}`}>
-                    Send card on WhatsApp
-                  </Wa>
-                  {lc.earned > lc.redeemed && (
-                    <button disabled={busy} onClick={() => act("redeem", { phone: lc.phone })} className="rounded-lg border border-accent px-3 py-1.5 text-sm font-medium text-accent hover:bg-white">Give reward now</button>
-                  )}
-                </div>
-              </div>
-            )}
-          </section>
-
-          <section className={`${card} p-6`}>
-            <h2 className="font-display text-xl font-semibold">Reward rules</h2>
-            <form key={JSON.stringify(d.rule) + d.bdayOffer} className="mt-4 space-y-3" onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              try { await post("/api/shop", { action: "rule", stamps: Number(f.get("stamps")), reward: f.get("reward"), bdayOffer: f.get("bdayOffer") }); setRuleMsg("Saved. Customer cards show the new rule."); refresh(); }
-              catch (err) { setRuleMsg(err.message); }
-            }}>
-              <div className="grid grid-cols-[6rem_1fr] gap-3">
-                <label className="block text-sm text-muted">Stamps
-                  <input name="stamps" type="number" min={3} max={12} required defaultValue={need} className={`${input} mt-1`} />
-                </label>
-                <label className="block text-sm text-muted">Reward
-                  <input name="reward" required minLength={2} maxLength={40} defaultValue={reward} className={`${input} mt-1`} />
-                </label>
-              </div>
-              <label className="block text-sm text-muted">Birthday offer
-                <input name="bdayOffer" maxLength={80} defaultValue={d.bdayOffer} className={`${input} mt-1`} />
-              </label>
-              <button className={`${btn} w-full border border-brand text-brand hover:bg-brand-soft`}>Save rules</button>
-              {ruleMsg && <p className="text-sm text-muted" role="status">{ruleMsg}</p>}
-            </form>
-          </section>
-
-          <section className={`${card} flex flex-col items-center gap-5 p-5 sm:flex-row`}>
-            {qr && <img src={qr} alt="QR code that opens the customer sign-up page" className="h-32 w-32" />}
-            <div>
-              <h2 className="font-semibold">Counter QR</h2>
-              <p className="mt-1 text-sm text-muted">Print it for the counter or table tents. Customers scan, enter their number and get their card.</p>
-              {qr && <a href={qr} download="brew-bros-loyalty-qr.png" className="mt-2 inline-block text-sm font-medium text-brand hover:underline">Download QR</a>}
-            </div>
-          </section>
+      <main className="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 sm:pt-8">
+        <div className="rise flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+          <h1 className="font-display text-3xl font-semibold sm:text-4xl">{greet}, <i className="font-normal">Brew Bros</i></h1>
+          <p className="text-muted"><b className="num text-ink">{d.stats.active}</b> regulars this month · <b className="num text-accent">{d.stats.ready}</b> rewards waiting</p>
         </div>
 
-        <div className="min-w-0 space-y-5">
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[["Customers", d.stats.customers, `${d.stats.active} came this month`],
-              ["Repeat customers", d.stats.repeat, `${Math.round((d.stats.repeat / d.stats.customers) * 100)}% came back`],
-              ["Rewards given", d.stats.given, `${d.stats.ready} waiting to claim`],
-              ["Not seen 30+ days", d.missed.length, "ready to message"]].map(([k, v, sub]) => (
-              <div key={k} className={`${card} p-4`}>
-                <p className="text-sm text-muted">{k}</p>
-                <p className="num font-display text-3xl font-semibold">{v}</p>
-                <p className="text-xs text-muted">{sub}</p>
-              </div>
-            ))}
-          </section>
+        <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[["users", "Customers", d.stats.customers, `${d.stats.active} came this month`],
+            ["repeat", "Repeat customers", d.stats.repeat, `${repeatPct}% came back`, repeatPct],
+            ["gift", "Rewards given", d.stats.given, `${d.stats.ready} waiting to claim`],
+            ["clock", "Not seen 30+ days", d.missed.length, "ready to message"]].map(([icon, k, v, sub, pct], i) => (
+            <div key={k} className={`${card} rise p-4 sm:p-5`} style={{ "--d": `${i * 60}ms` }}>
+              <p className="flex items-center gap-2 text-sm text-muted"><span className="grid h-7 w-7 place-items-center rounded-full bg-brand-soft text-brand"><Icon name={icon} className="h-4 w-4" /></span>{k}</p>
+              <p className="num mt-3 font-display text-4xl font-semibold">{v}</p>
+              {pct != null ? <span className="mt-2 block"><Meter have={pct} need={100} className="h-1.5" /><span className="mt-1.5 block text-xs text-muted">{sub}</span></span> : <p className="mt-1 text-xs text-muted">{sub}</p>}
+            </div>
+          ))}
+        </section>
 
-          <section className={card}>
-            <div role="tablist" className="flex overflow-x-auto border-b border-line px-1 pt-2 sm:gap-1 sm:px-3">
-              {[["customers", "Customers", d.customers.length], ["missed", "We miss you", d.missed.length], ["bdays", "Birthdays", d.birthdays.length]].map(([id, label, n]) => (
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[24rem_1fr]">
+          <div className="space-y-5 lg:sticky lg:top-24">
+            <section className={`${card} grain p-5 sm:p-6`}>
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-2xl font-semibold">Add a stamp</h2>
+                <span className="rounded-full bg-sage-soft px-2.5 py-1 text-xs font-medium text-sage">At billing</span>
+              </div>
+              <p className="mt-1 text-sm text-muted">Ask for the mobile number. New numbers get a card automatically.</p>
+              <form className="mt-4 space-y-3" onSubmit={async (e) => {
+                e.preventDefault();
+                const form = e.currentTarget, f = new FormData(form);
+                if (await stamp(f.get("phone"), f.get("name"))) form.reset();
+              }}>
+                <div className="flex gap-2">
+                  <span className="grid place-items-center rounded-2xl border border-line bg-brand-soft/60 px-3 text-lg text-brand-dark">+91</span>
+                  <input name="phone" required inputMode="numeric" maxLength={13} list="phones" placeholder="Mobile number" className={`${input} num`} aria-label="Customer mobile number" />
+                </div>
+                <datalist id="phones">{d.customers.map((c) => <option key={c.phone} value={c.phone}>{c.name}</option>)}</datalist>
+                <input name="name" maxLength={40} placeholder="Name (only for new customers)" className={`${input} text-base`} aria-label="Customer name" />
+                <button disabled={busy} className={`${btn} flex w-full items-center justify-center gap-2 bg-brand py-4 text-lg text-cream shadow-[0_14px_28px_-16px_var(--color-brand)] hover:bg-brand-dark`}>
+                  <Cup className="h-5 w-5" /> {busy ? "Stamping…" : "Add stamp"}
+                </button>
+              </form>
+              {msg && <p className="mt-3 rounded-2xl bg-accent-soft px-4 py-2.5 text-sm text-accent-dark" role="alert">{msg}</p>}
+              {connErr && <p className="mt-3 text-sm text-muted" role="status">{connErr}</p>}
+
+              {lc && (
+                <div key={last.customer.visits + lc.phone} className={`pop mt-5 rounded-3xl p-4 ${last.reward ? "shine bg-accent text-cream" : "border border-line bg-white"}`}>
+                  <div className="flex items-center gap-3">
+                    {last.reward ? <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-cream/15"><Icon name="gift" /></span> : <Avatar name={lc.name} phone={lc.phone} />}
+                    <span className="min-w-0 leading-tight">
+                      <span className="block truncate font-semibold">{last.reward ? `${first(lc.name)} unlocked a reward` : `Stamp added for ${lc.name || pretty(lc.phone)}`}</span>
+                      <span className={`num block text-sm ${last.reward ? "text-cream/80" : "text-muted"}`}>{last.reward ? reward : `Visit ${lc.visits}`}{lc.earned > lc.redeemed ? ` · ${lc.earned - lc.redeemed} reward ready` : ""}</span>
+                    </span>
+                  </div>
+                  <div className={`mt-4 rounded-2xl p-3 ${last.reward ? "bg-cream/95 text-ink" : "bg-paper"}`}>
+                    <Stamps have={last.reward ? need : lc.stamps} need={need} from={last.reward ? need - 1 : lc.stamps - 1} size="h-9 w-9" cols={Math.min(need, 6)} className="gap-1.5" />
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Wa phone={lc.phone} className="flex-1" text={last.reward
+                      ? `Hi ${first(lc.name)}, you've earned a ${reward.toLowerCase()} at ${d.shop.name}! Claim it on your next visit. Your card: ${cardUrl(lc.phone)}`
+                      : `Hi ${first(lc.name)}, thanks for visiting ${d.shop.name}! You now have ${lc.stamps}/${need} stamps. Your card: ${cardUrl(lc.phone)}`}>
+                      Send card
+                    </Wa>
+                    {lc.earned > lc.redeemed && (
+                      <button disabled={busy} onClick={() => act("redeem", { phone: lc.phone })} className={`flex-1 rounded-xl px-3.5 py-2 text-sm font-medium transition ${last.reward ? "bg-cream text-accent-dark hover:bg-white" : "border border-accent text-accent hover:bg-accent-soft"}`}>Give reward now</button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className={`${card} flex items-center gap-5 p-5`}>
+              <div className="shrink-0 rotate-[-3deg] rounded-2xl bg-kraft p-2.5 pb-2 shadow-[0_10px_20px_-12px_rgb(70_40_15/0.6)]">
+                {qr ? <img src={qr} alt="QR code that opens the customer sign-up page" className="h-24 w-24 rounded-lg" /> : <span className="block h-24 w-24 rounded-lg bg-paper" />}
+                <p className="mt-1 text-center font-display text-[0.65rem] font-semibold text-brand-dark">Scan for stamps</p>
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-semibold">Counter QR</h2>
+                <p className="mt-1 text-sm text-muted">Print it for the counter or table tents. Customers scan and get their card.</p>
+                {qr && <a href={qr} download="brew-bros-loyalty-qr.png" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"><Icon name="qr" className="h-4 w-4" />Download QR</a>}
+              </div>
+            </section>
+          </div>
+
+          <section className={`${card} min-w-0 overflow-hidden`}>
+            <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line p-2">
+              {tabs.map(([id, label, n]) => (
                 <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                  className={`whitespace-nowrap border-b-2 px-2.5 py-2.5 sm:px-3 text-sm font-medium transition-colors ${tab === id ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`}>
-                  {label} <span className="num ml-1 hidden rounded-full bg-brand-soft px-2 py-0.5 text-xs min-[400px]:inline">{n}</span>
+                  className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${tab === id ? "bg-brand text-cream" : "text-muted hover:bg-brand-soft hover:text-ink"}`}>
+                  {label}{n != null && <span className={`num rounded-full px-2 py-0.5 text-xs ${tab === id ? "bg-cream/20" : "bg-brand-soft"}`}>{n}</span>}
                 </button>
               ))}
             </div>
 
             {tab === "customers" && (
-              <>
-                <div className="p-3"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or number" className={`${input} py-2 text-base`} aria-label="Search customers" /></div>
+              <div className="fade-in">
+                <div className="p-3 sm:p-4">
+                  <label className="relative block">
+                    <Icon name="search" className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-muted" />
+                    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or number" className={`${input} py-2.5 pl-11 text-base`} aria-label="Search customers" />
+                  </label>
+                </div>
+                <div className="hidden grid-cols-[minmax(0,1fr)_6rem_8rem_9.5rem_8rem] gap-4 border-y border-line bg-brand-soft/40 px-5 py-2 text-xs text-muted md:grid">
+                  <span>Customer</span><span>Visits</span><span>Last visit</span><span>Card</span><span />
+                </div>
                 <ul className="divide-y divide-line/70">
                   {list.map((c) => (
-                    <li key={c.phone} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-                      <span className="min-w-0 flex-1 basis-40">
-                        <span className="block truncate font-medium">{c.name || "No name"}</span>
-                        <span className="num block text-sm text-muted">{pretty(c.phone)} · {visits(c.visits)} · {ago(c.last, d.now)}</span>
+                    <li key={c.phone} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors sm:px-5 md:grid-cols-[minmax(0,1fr)_6rem_8rem_9.5rem_8rem] ${lc?.phone === c.phone ? "bg-brand-soft/50" : "hover:bg-cream/70"}`}>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <Avatar name={c.name} phone={c.phone} />
+                        <span className="min-w-0">
+                          <span className="flex min-w-0 items-center gap-2 font-medium"><span className="truncate">{c.name || "No name"}</span>{c.earned > c.redeemed && <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[0.7rem] font-semibold text-accent-dark">Reward ready</span>}</span>
+                          <span className="num block truncate text-sm text-muted">{pretty(c.phone)}<span className="md:hidden"> · {visits(c.visits)} · {ago(c.last, d.now)}</span></span>
+                        </span>
                       </span>
-                      <Progress c={c} need={need} />
-                      {c.earned > c.redeemed
-                        ? <button disabled={busy} onClick={() => act("redeem", { phone: c.phone })} className="rounded-lg border border-accent px-3 py-1.5 text-sm font-medium text-accent hover:bg-cream">Give reward</button>
-                        : <button disabled={busy} onClick={() => stamp(c.phone)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-cream">+ Stamp</button>}
+                      <span className="num hidden text-sm md:block">{c.visits}</span>
+                      <span className="hidden text-sm text-muted md:block">{ago(c.last, d.now)}</span>
+                      <span className="col-start-1 row-start-2 pl-13 md:col-start-auto md:row-start-auto md:pl-0"><Dots have={c.stamps} need={need} /></span>
+                      <span className="row-span-2 justify-self-end md:row-span-1">
+                        {c.earned > c.redeemed
+                          ? <button disabled={busy} onClick={() => act("redeem", { phone: c.phone })} className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-medium text-cream transition hover:bg-accent-dark"><Icon name="gift" className="h-4 w-4" />Give reward</button>
+                          : <button disabled={busy} onClick={() => stamp(c.phone)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium transition hover:border-brand/40 hover:bg-brand-soft"><Icon name="plus" className="h-4 w-4" />Stamp</button>}
+                      </span>
                     </li>
                   ))}
-                  {!list.length && <li className="px-5 py-8 text-center text-muted">No customer matches “{search}”.</li>}
+                  {!list.length && <li><Empty icon="search" title="No match">No customer matches “{search}”. Add a stamp with their number to create a card.</Empty></li>}
                 </ul>
-              </>
+              </div>
             )}
 
             {tab === "missed" && (
-              <>
-                <p className="px-5 pt-4 text-sm text-muted">Regulars who haven&apos;t visited in over 30 days. Tap WhatsApp to send the ready message from your phone.</p>
-                <ul className="divide-y divide-line/70">
-                  {d.missed.map((c) => {
-                    const text = `Hi ${first(c.name)}, it's been a while! We miss you at ${d.shop.name}. You have ${Math.min(c.stamps, need)}/${need} stamps, just ${need - Math.min(c.stamps, need)} more for a ${reward.toLowerCase()}. See you soon?`;
-                    return (
-                      <li key={c.phone} className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-medium">{c.name}</span>
-                            <span className="block text-sm text-muted">Last visit {ago(c.last, d.now)} · {visits(c.visits)}</span>
-                          </span>
-                          <Wa phone={c.phone} text={text} />
-                        </div>
-                        <p className="mt-2 rounded-xl bg-[#e7f7df] px-3 py-2 text-sm text-ink/80">{text}</p>
-                      </li>
-                    );
-                  })}
-                  {!d.missed.length && <li className="px-5 py-8 text-center text-muted">Everyone has visited in the last 30 days.</li>}
-                </ul>
-              </>
+              <div className="fade-in p-4 sm:p-5">
+                <p className="text-sm text-muted">Regulars who haven&apos;t visited in over 30 days. Tap WhatsApp to send the ready message from your phone.</p>
+                {d.missed.length ? (
+                  <ul className="mt-4 grid gap-3 xl:grid-cols-2">
+                    {d.missed.map((c, i) => {
+                      const s = Math.min(c.stamps, need);
+                      const text = `Hi ${first(c.name)}, it's been a while! We miss you at ${d.shop.name}. You have ${s}/${need} stamps, just ${need - s} more for a ${reward.toLowerCase()}. See you soon?`;
+                      return (
+                        <li key={c.phone} className="rise flex flex-col rounded-3xl border border-line bg-white p-4" style={{ "--d": `${i * 50}ms` }}>
+                          <div className="flex items-center gap-3">
+                            <Avatar name={c.name} phone={c.phone} />
+                            <span className="min-w-0 flex-1 leading-tight">
+                              <span className="block truncate font-medium">{c.name}</span>
+                              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">{visits(c.visits)} <Dots have={c.stamps} need={need} /></span>
+                            </span>
+                            <span className="text-right leading-none">
+                              <span className="num block font-display text-2xl font-semibold text-accent">{daysAway(c.last, d.now)}</span>
+                              <span className="text-xs text-muted">days away</span>
+                            </span>
+                          </div>
+                          <Bubble text={text} />
+                          <Wa phone={c.phone} text={text} className="mt-3 self-start">Send on WhatsApp</Wa>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <Empty icon="users" title="Everyone is coming back">Everyone has visited in the last 30 days.</Empty>}
+              </div>
             )}
 
             {tab === "bdays" && (
-              <>
-                <p className="px-5 pt-4 text-sm text-muted">Birthdays in the next 7 days. Offer: {d.bdayOffer}.</p>
-                <ul className="divide-y divide-line/70">
-                  {d.birthdays.map((c) => {
-                    const text = `Hi ${first(c.name)}, ${c.inDays === 0 ? "happy birthday!" : "your birthday is coming up!"} ${d.shop.name} would love to treat you to ${d.bdayOffer}. Just show this message at the counter.`;
-                    return (
-                      <li key={c.phone} className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-medium">{c.name}</span>
-                            <span className="block text-sm text-muted">{bdayText(c.bday)} · {c.inDays === 0 ? <b className="text-accent">today</b> : c.inDays === 1 ? "tomorrow" : `in ${c.inDays} days`}</span>
-                          </span>
-                          <Wa phone={c.phone} text={text} />
-                        </div>
-                        <p className="mt-2 rounded-xl bg-[#e7f7df] px-3 py-2 text-sm text-ink/80">{text}</p>
-                      </li>
-                    );
-                  })}
-                  {!d.birthdays.length && <li className="px-5 py-8 text-center text-muted">No birthdays this week.</li>}
-                </ul>
-              </>
+              <div className="fade-in p-4 sm:p-5">
+                <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                  Birthdays in the next 7 days. Offer: <b className="font-medium text-ink">{d.bdayOffer}</b>
+                  <button onClick={() => setTab("rules")} className="font-medium text-brand hover:underline">Edit offer</button>
+                </p>
+                {d.birthdays.length ? (
+                  <ul className="mt-4 grid gap-3 xl:grid-cols-2">
+                    {d.birthdays.map((c, i) => {
+                      const text = `Hi ${first(c.name)}, ${c.inDays === 0 ? "happy birthday!" : "your birthday is coming up!"} ${d.shop.name} would love to treat you to ${d.bdayOffer}. Just show this message at the counter.`;
+                      const [day, mon] = bdayText(c.bday).split(" ");
+                      return (
+                        <li key={c.phone} className="rise flex flex-col rounded-3xl border border-line bg-white p-4" style={{ "--d": `${i * 50}ms` }}>
+                          <div className="flex items-center gap-3">
+                            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl leading-none ${c.inDays === 0 ? "bg-accent text-cream" : "bg-brand-soft text-brand-dark"}`}>
+                              <span className="text-center"><span className="num block font-display text-xl font-semibold">{day}</span><span className="text-[0.65rem]">{mon}</span></span>
+                            </span>
+                            <span className="min-w-0 flex-1 leading-tight">
+                              <span className="block truncate font-medium">{c.name}</span>
+                              <span className="block text-sm text-muted">{c.inDays === 0 ? <b className="text-accent">Birthday today</b> : c.inDays === 1 ? "Tomorrow" : `In ${c.inDays} days`} · {visits(c.visits)}</span>
+                            </span>
+                            <Icon name="cake" className="h-5 w-5 text-accent/70" />
+                          </div>
+                          <Bubble text={text} />
+                          <Wa phone={c.phone} text={text} className="mt-3 self-start">Send wishes</Wa>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <Empty icon="cake" title="No birthdays this week">Customers who add a birthday when they join show up here a week ahead.</Empty>}
+              </div>
+            )}
+
+            {tab === "rules" && (
+              <div className="fade-in">
+                <RulesForm key={JSON.stringify(d.rule) + d.bdayOffer} rule={d.rule} bdayOffer={d.bdayOffer} onSaved={refresh} msg={ruleMsg} setMsg={setRuleMsg} />
+              </div>
             )}
           </section>
         </div>

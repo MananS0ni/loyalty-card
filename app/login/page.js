@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/client";
-import { DemoButton, Logo, btn, input } from "@/components/ui";
+import { DemoButton, Logo, btn, card, input } from "@/components/ui";
 
 export default function Login() {
   const router = useRouter();
@@ -16,18 +16,26 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-sm flex-1 px-5 py-12">
-      <Logo />
-      <h1 className="mt-10 font-display text-3xl font-semibold">Owner login</h1>
-      <p className="mt-1 text-muted">Brew Bros Café (demo)</p>
-      <form onSubmit={submit} className="mt-6 space-y-4">
-        <input name="email" type="email" required defaultValue="owner@brewbros.demo" className={input} aria-label="Email" />
-        <input name="password" type="password" required defaultValue="demo1234" className={input} aria-label="Password" />
-        {error && <p className="text-red-700" role="alert">{error}</p>}
-        <button className={`${btn} w-full bg-ink text-cream hover:bg-brand-dark`}>Log in</button>
-      </form>
-      <p className="my-6 text-center text-sm text-muted">or</p>
-      <DemoButton className="w-full">One-click demo login</DemoButton>
+    <main className="flex-1 bg-[radial-gradient(100%_60%_at_50%_0%,#ecd6b0_0%,transparent_70%)] px-5 py-10 sm:py-16">
+      <div className="mx-auto w-full max-w-sm">
+        <Logo />
+        <div className={`${card} grain mt-8 p-6 sm:p-8`}>
+          <h1 className="font-display text-3xl font-semibold">Owner login</h1>
+          <p className="mt-1 text-muted">Brew Bros Café counter (demo)</p>
+          <form onSubmit={submit} className="mt-6 space-y-3">
+            <label className="block text-sm font-medium">Email
+              <input name="email" type="email" required defaultValue="owner@brewbros.demo" className={`${input} mt-1.5 text-base`} />
+            </label>
+            <label className="block text-sm font-medium">Password
+              <input name="password" type="password" required defaultValue="demo1234" className={`${input} mt-1.5 text-base`} />
+            </label>
+            {error && <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-accent-dark" role="alert">{error}</p>}
+            <button className={`${btn} mt-2 w-full bg-ink text-cream hover:bg-brand-dark`}>Log in</button>
+          </form>
+          <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+          <DemoButton className="w-full">One-click demo login</DemoButton>
+        </div>
+      </div>
     </main>
   );
 }
