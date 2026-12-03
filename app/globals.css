@@ -1,25 +1,23 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-brand: #5c3a22;      /* roasted coffee */
-  --color-brand-dark: #3f2716;
-  --color-brand-soft: #f1e3cf;
-  --color-cream: #fbf4e8;      /* page */
-  --color-paper: #fffaf1;      /* cards */
-  --color-kraft: #e6cfa8;
-  --color-crema: #d9a55b;
-  --color-accent: #c4532f;     /* terracotta ink */
-  --color-accent-dark: #a2401f;
-  --color-accent-soft: #f8dfd2;
-  --color-sage: #5f7350;
-  --color-sage-soft: #e4ead9;
+  --color-brand: #4a2e1b;      /* espresso ink */
+  --color-brand-dark: #2f1c10;
+  --color-brand-soft: #ecdcc2;
+  --color-cream: #f6ecd9;      /* page */
+  --color-paper: #fdf7ec;      /* card stock */
+  --color-kraft: #c9a374;      /* kraft board */
+  --color-kraft-soft: #dcc09a;
+  --color-accent: #e2442b;     /* tomato, the one loud colour */
+  --color-accent-dark: #b8321c;
+  --color-accent-soft: #fbd9cf;
   --color-ink: #24170f;
-  --color-muted: #7b6553;
-  --color-line: #eadbc4;
+  --color-muted: #75604d;
+  --color-line: #e2cfb1;
   --color-wa: #1f8f4e;
   --color-bubble: #e3f5d8;
   --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-bricolage);
 }
 
 body {
@@ -27,15 +25,21 @@ body {
   color: var(--color-ink);
 }
 
-.font-display { font-variation-settings: "SOFT" 100, "WONK" 0; letter-spacing: -0.02em; }
+/* Chunky display type (unlayered, so it wins over font-semibold etc.) */
+.font-display { font-weight: 800; font-variation-settings: "wdth" 82, "opsz" 72; letter-spacing: -0.025em; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* Fine paper grain, no image request */
+/* Paper / kraft fibre grain, no image request */
 .grain { position: relative; isolation: isolate; }
 .grain::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0.5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .08 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* Sticker-style hard shadow that presses in when tapped */
+.press { box-shadow: 3px 3px 0 var(--color-ink); transition: transform 0.12s, box-shadow 0.12s, background-color 0.15s; }
+.press:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--color-ink); }
+.press:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-ink); }
 
 /* Ticket notches on the left and right edge */
 .ticket {
@@ -45,33 +49,39 @@ body {
                 radial-gradient(circle 12px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
 }
 
-/* Rubber stamp: rough ink edge comes from the #ink filter in layout.js */
+/* Rubber stamp impression: rough ink from the #ink filter in layout.js */
 .stamp-ink { filter: url(#ink); transform: rotate(var(--r, 0deg)); }
+.stamp-lite { filter: url(#ink-lite); transform: rotate(var(--r, 0deg)); }
 
 /* Motion */
-.stamp-land { animation: stamp-land 0.62s cubic-bezier(0.2, 0.9, 0.25, 1.2) var(--d, 0ms) both; }
+/* Thunk: stamp lifts in big with a shadow, slams down, squashes, settles. */
+.stamp-land { animation: stamp-land 0.58s cubic-bezier(0.3, 0, 0.2, 1) var(--d, 0ms) both; }
 @keyframes stamp-land {
-  0% { opacity: 0; transform: scale(1.9) rotate(calc(var(--r, 0deg) - 14deg)); }
-  45% { opacity: 1; transform: scale(0.9) rotate(var(--r, 0deg)); }
-  70% { transform: scale(1.05) rotate(var(--r, 0deg)); }
-  100% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); }
+  0% { opacity: 0; transform: translateY(-18px) scale(1.7); filter: drop-shadow(0 18px 10px rgb(36 23 15 / 0.35)); }
+  42% { opacity: 1; transform: translateY(0) scale(0.88, 0.84); filter: drop-shadow(0 0 0 rgb(36 23 15 / 0)); }
+  62% { transform: scale(1.06, 1.04); }
+  80% { transform: scale(0.98); }
+  100% { opacity: 1; transform: none; }
 }
-.stamp-ring { animation: stamp-ring 0.7s ease-out calc(var(--d, 0ms) + 0.22s) both; }
-@keyframes stamp-ring { from { opacity: 0.55; transform: scale(0.8); } to { opacity: 0; transform: scale(1.6); } }
+/* Ink splat ring at the moment of impact */
+.stamp-ring { animation: stamp-ring 0.6s ease-out calc(var(--d, 0ms) + 0.22s) both; }
+@keyframes stamp-ring { from { opacity: 0.6; transform: scale(0.85); } to { opacity: 0; transform: scale(1.55); } }
 
-.fill { animation: fill 1s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s both; transform-origin: left; }
+/* Reward celebration: ticket drops in, then a big FREE stamp is slammed onto it */
+.pop { animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes pop { 0% { opacity: 0; transform: translateY(16px) rotate(-1.5deg); } 100% { opacity: 1; transform: none; } }
+.slam { animation: slam 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.55s both; }
+@keyframes slam {
+  0% { opacity: 0; transform: rotate(var(--r, -12deg)) scale(2.4); }
+  45% { opacity: 1; transform: rotate(var(--r, -12deg)) scale(0.9); }
+  70% { transform: rotate(var(--r, -12deg)) scale(1.05); }
+  100% { opacity: 1; transform: rotate(var(--r, -12deg)) scale(1); }
+}
+.wiggle { animation: wiggle 0.5s ease-in-out 0.78s both; }
+@keyframes wiggle { 0%, 100% { transform: none; } 25% { transform: rotate(-1.6deg); } 55% { transform: rotate(1.2deg); } 80% { transform: rotate(-0.5deg); } }
+
+.fill { animation: fill 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s both; transform-origin: left; }
 @keyframes fill { from { transform: scaleX(0); } }
-
-.pop { animation: pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
-@keyframes pop { 0% { opacity: 0; transform: translateY(14px) scale(0.92); } 100% { opacity: 1; transform: none; } }
-
-.shine { position: relative; overflow: hidden; }
-.shine::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
-  animation: shine 2.8s ease-in-out 0.6s infinite;
-}
-@keyframes shine { from { transform: translateX(-100%); } 45%, to { transform: translateX(100%); } }
 
 .rise { animation: rise 0.45s ease-out var(--d, 0ms) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
@@ -80,6 +90,7 @@ body {
 @keyframes fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp-land, .stamp-ring, .fill, .pop, .rise, .fade-in, .shine::after { animation: none !important; }
+  .stamp-land, .stamp-ring, .pop, .slam, .wiggle, .fill, .rise, .fade-in { animation: none !important; }
   .stamp-ring { opacity: 0; }
+  .slam { transform: rotate(var(--r, -12deg)); }
 }

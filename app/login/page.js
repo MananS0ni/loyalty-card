@@ -16,7 +16,7 @@ export default function Login() {
   }
 
   return (
-    <main className="flex-1 bg-[radial-gradient(100%_60%_at_50%_0%,#ecd6b0_0%,transparent_70%)] px-5 py-10 sm:py-16">
+    <main className="flex-1 grain bg-kraft px-5 py-10 sm:py-16">
       <div className="mx-auto w-full max-w-sm">
         <Logo />
         <div className={`${card} grain mt-8 p-6 sm:p-8`}>
@@ -32,7 +32,7 @@ export default function Login() {
             {error && <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-accent-dark" role="alert">{error}</p>}
             <button className={`${btn} mt-2 w-full bg-ink text-cream hover:bg-brand-dark`}>Log in</button>
           </form>
-          <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+          <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-0.5 flex-1 border-t-2 border-dashed border-line" />or<span className="h-0.5 flex-1 border-t-2 border-dashed border-line" /></div>
           <DemoButton className="w-full">One-click demo login</DemoButton>
         </div>
       </div>

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { post, usePoll } from "@/lib/client";
-import { Cup, Icon, btn, input } from "@/components/ui";
+import { Cup, Icon, InkStamp, btn, input } from "@/components/ui";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -31,24 +31,25 @@ export default function Join() {
   const need = info?.rule.stamps ?? 6;
 
   return (
-    <main className="flex-1 bg-brand sm:bg-[radial-gradient(120%_70%_at_50%_0%,#ecd6b0_0%,var(--color-cream)_60%)] sm:py-10">
-      <div className="mx-auto w-full max-w-md overflow-hidden sm:rounded-[2rem] sm:shadow-[0_40px_80px_-40px_rgb(70_40_15/0.6)]">
-        <header className="relative overflow-hidden bg-brand px-6 pt-8 pb-16 text-cream">
-          <Cup className="pointer-events-none absolute -top-6 -right-8 h-48 w-48 text-cream/[0.06]" />
-          <span className="stamp-ink grid h-12 w-12 place-items-center rounded-full bg-cream text-brand shadow-[inset_0_0_0_2px_var(--color-cream),inset_0_0_0_4px_var(--color-brand)]" style={{ "--r": "-8deg" }}><Cup className="h-6 w-6" /></span>
-          <h1 className="rise mt-5 font-display text-4xl leading-[1.05] font-semibold">Brew Bros Café</h1>
-          <p className="mt-1 text-cream/65">Navrangpura, Ahmedabad</p>
-          <p className="rise mt-6 max-w-xs font-display text-2xl leading-snug" style={{ "--d": "120ms" }}>
-            Every coffee gets a stamp. <i className="text-crema">Every {need}{need === 3 ? "rd" : "th"} is on us.</i>
+    <main className="grain flex-1 overflow-x-clip bg-kraft px-4 pt-8 pb-12 sm:pt-14">
+      <div className="mx-auto w-full max-w-md">
+        <header className="relative px-2 text-brand">
+          <InkStamp className="absolute -top-2 right-0 h-24 w-24 text-brand/80" />
+          <p className="text-xs font-semibold uppercase">Navrangpura, Ahmedabad</p>
+          <h1 className="rise mt-2 max-w-[14rem] font-display text-5xl leading-[0.9]">Brew Bros Café</h1>
+          <p className="rise mt-5 max-w-xs font-display text-2xl leading-tight" style={{ "--d": "120ms" }}>
+            Every coffee gets a stamp. <span className="text-accent">Every {need}{need === 3 ? "rd" : "th"} is on us.</span>
           </p>
         </header>
 
-        <div className="grain relative -mt-8 rounded-t-[2rem] bg-paper px-6 pt-6 pb-10">
-          <div className="flex items-center gap-4 rounded-2xl border border-line bg-white px-4 py-3">
-            <ol className="flex -space-x-2" aria-hidden="true">
+        <div className="grain mt-7 rotate-[0.6deg] rounded-2xl border-2 border-ink bg-paper px-5 pt-5 pb-8 shadow-[6px_6px_0_var(--color-ink)] sm:px-6">
+          <div className="flex items-center gap-4 rounded-xl border-2 border-dashed border-line px-4 py-3 max-[420px]:flex-col max-[420px]:items-start max-[420px]:gap-2">
+            <ol className="flex -space-x-2.5" aria-hidden="true">
               {Array.from({ length: Math.min(need, 6) }, (_, i) => (
-                <li key={i} className={`grid h-8 w-8 place-items-center rounded-full border-2 ${i === Math.min(need, 6) - 1 ? "border-dashed border-accent bg-accent-soft text-accent" : "border-paper bg-brand text-cream"}`}>
-                  {i === Math.min(need, 6) - 1 ? <Icon name="gift" className="h-3.5 w-3.5" /> : <Cup className="h-3.5 w-3.5" />}
+                <li key={i} className="h-9 w-9 rounded-full bg-paper" style={{ "--r": `${[-9, 6, -3, 11, -6][i % 5]}deg` }}>
+                  {i === Math.min(need, 6) - 1
+                    ? <span className="grid h-full w-full place-items-center rounded-full border-2 border-dashed border-accent bg-accent-soft text-accent"><Icon name="gift" className="h-4 w-4" /></span>
+                    : <InkStamp className="h-full w-full text-brand" />}
                 </li>
               ))}
             </ol>
@@ -59,7 +60,7 @@ export default function Join() {
           </div>
 
           {saved && (
-            <a href={`/card/${saved}`} className="mt-3 flex items-center justify-between rounded-2xl bg-brand-soft px-4 py-3.5 font-medium text-brand-dark transition hover:bg-kraft/60">
+            <a href={`/card/${saved}`} className="mt-3 flex items-center justify-between rounded-xl border-2 border-brand bg-brand-soft px-4 py-3.5 font-semibold text-brand-dark transition hover:bg-kraft-soft">
               Welcome back. Open my stamp card <Icon name="arrow" className="h-4 w-4" />
             </a>
           )}
@@ -68,7 +69,7 @@ export default function Join() {
             <label className="block">
               <span className="mb-1.5 block font-medium">Mobile number</span>
               <div className="flex gap-2">
-                <span className="grid place-items-center rounded-2xl border border-line bg-brand-soft/60 px-3.5 text-lg text-brand-dark">+91</span>
+                <span className="grid place-items-center rounded-xl border-2 border-line bg-brand-soft px-3.5 text-lg font-semibold text-brand-dark">+91</span>
                 <input name="phone" required inputMode="numeric" pattern="[0-9 ]{10,13}" maxLength={13} autoComplete="tel-national" className={`${input} num`} placeholder="98250 12345" />
               </div>
               <span className="mt-1.5 block text-sm text-muted">Your card is linked to this number. Already have one? The same number opens it.</span>
@@ -90,8 +91,8 @@ export default function Join() {
                 </select>
               </div>
             </fieldset>
-            {error && <p className="rounded-2xl bg-accent-soft px-4 py-3 text-accent-dark" role="alert">{error}</p>}
-            <button disabled={busy} className={`${btn} flex w-full items-center justify-center gap-2 bg-brand py-4 text-lg text-cream shadow-[0_14px_28px_-16px_var(--color-brand)] hover:bg-brand-dark`}>
+            {error && <p className="rounded-xl border-2 border-accent bg-accent-soft px-4 py-3 text-accent-dark" role="alert">{error}</p>}
+            <button disabled={busy} className={`${btn} flex w-full items-center justify-center gap-2 bg-brand py-4 text-lg text-cream hover:bg-brand-dark`}>
               {busy ? "Opening your card…" : <>Get my stamp card <Icon name="arrow" className="h-5 w-5" /></>}
             </button>
           </form>

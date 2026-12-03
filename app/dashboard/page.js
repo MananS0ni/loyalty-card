@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { ago, intl, post, usePoll, waLink } from "@/lib/client";
-import { Cup, Icon, Logo, Meter, Stamps, btn, card, input } from "@/components/ui";
+import { Cup, Icon, Logo, Meter, SlamStamp, Stamps, btn, card, input } from "@/components/ui";
 
 const visits = (n) => `${n} visit${n === 1 ? "" : "s"}`;
 const first = (n) => (n || "").split(" ")[0] || "there";
@@ -11,7 +11,7 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const bdayText = (b) => `${Number(b.slice(3))} ${MON[Number(b.slice(0, 2)) - 1]}`;
 const daysAway = (t, now) => Math.floor((now - t) / 864e5);
 
-const TONES = ["bg-brand-soft text-brand-dark", "bg-accent-soft text-accent-dark", "bg-sage-soft text-sage", "bg-[#f3e6c2] text-[#7a5a14]", "bg-[#ecdfd8] text-[#6b4a3c]"];
+const TONES = ["bg-brand-soft text-brand-dark", "bg-accent-soft text-accent-dark", "bg-kraft text-brand-dark", "bg-brand text-cream", "bg-kraft-soft text-brand"];
 function Avatar({ name, phone, className = "h-10 w-10" }) {
   const n = name || phone, tone = TONES[[...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % TONES.length];
   const ini = name ? name.split(" ").map((w) => w[0]).slice(0, 2).join("") : "#";
@@ -21,7 +21,7 @@ function Avatar({ name, phone, className = "h-10 w-10" }) {
 function Wa({ phone, text, children = "WhatsApp", className = "" }) {
   return (
     <a href={waLink(text, intl(phone))} target="_blank" rel="noopener noreferrer"
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-wa px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#187540] active:scale-[0.98] ${className}`}>
+      className={`press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-ink bg-wa px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#187540] ${className}`}>
       <Icon name="chat" className="h-4 w-4" /> {children}
     </a>
   );
@@ -76,7 +76,7 @@ function RulesForm({ rule, bdayOffer, onSaved, msg, setMsg }) {
         <div>
           <p className="font-medium">Stamps for a reward</p>
           <p className="text-sm text-muted">Between 3 and 12. Fewer stamps means rewards come sooner.</p>
-          <div className="mt-2 inline-flex items-center rounded-2xl border border-line bg-white p-1">
+          <div className="mt-2 inline-flex items-center rounded-xl border-2 border-ink bg-white p-1">
             <button type="button" onClick={() => set(n - 1)} aria-label="Fewer stamps" className="grid h-11 w-11 place-items-center rounded-xl text-brand transition hover:bg-brand-soft"><Icon name="minus" /></button>
             <input name="stamps" type="number" min={3} max={12} required value={n} onChange={(e) => setN(e.target.value)} aria-label="Stamps needed"
               className="num w-14 bg-transparent text-center font-display text-2xl font-semibold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
@@ -92,14 +92,14 @@ function RulesForm({ rule, bdayOffer, onSaved, msg, setMsg }) {
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button className={`${btn} bg-brand text-cream hover:bg-brand-dark`}>Save rules</button>
-          {msg && <p className="fade-in flex items-center gap-1.5 text-sm text-muted" role="status"><Icon name="check" className="h-4 w-4 text-sage" />{msg}</p>}
+          {msg && <p className="fade-in flex items-center gap-1.5 text-sm text-muted" role="status"><Icon name="check" className="h-4 w-4 text-accent" />{msg}</p>}
         </div>
       </form>
 
       <div aria-hidden="true">
         <p className="mb-2 text-xs text-muted">Customer card preview</p>
-        <div className="grain overflow-hidden rounded-3xl border border-line bg-paper">
-          <div className="bg-brand px-4 py-3 text-cream"><p className="font-display text-base font-semibold">Riya&rsquo;s <i className="font-normal">card</i></p></div>
+        <div className="grain rotate-[-1.5deg] overflow-hidden rounded-xl border-2 border-ink bg-paper shadow-[4px_4px_0_var(--color-ink)]">
+          <div className="mx-4 border-b-[3px] border-double border-brand/40 pt-3 pb-2 text-brand"><p className="font-display text-2xl leading-none">Riya&rsquo;s <span className="text-accent">card</span></p></div>
           <div className="p-4">
             <Stamps have={Math.max(1, Math.floor(Number(n) / 2) || 1)} need={Math.max(3, Math.min(12, Number(n) || 3))} size="h-9 w-9" className="gap-2" />
             <p className="mt-3 text-xs text-muted">Every {Math.max(3, Math.min(12, Number(n) || 3))} stamps = <b className="text-accent">{(reward || "your reward").toLowerCase()}</b></p>
@@ -157,11 +157,11 @@ export default function Dashboard() {
 
   return (
     <div className="flex-1">
-      <header className="sticky top-0 z-20 border-b border-line bg-cream/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b-2 border-ink bg-cream">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo sub={`${d.shop.name} · ${d.shop.area}`} />
           <nav className="ml-auto flex items-center gap-1 text-sm">
-            <span className="num mr-2 hidden rounded-full border border-line bg-paper px-3 py-1.5 text-muted md:inline">{new Date(d.now).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span>
+            <span className="num mr-2 hidden rounded-full border-2 border-line bg-paper px-3 py-1.5 font-semibold text-brand md:inline">{new Date(d.now).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span>
             <a href="/join" target="_blank" className="flex items-center gap-1.5 rounded-full px-3 py-2 font-medium text-brand hover:bg-brand-soft" title="Customer page"><Icon name="external" className="h-4 w-4" /><span className="hidden sm:inline">Customer page</span></a>
             <button onClick={() => confirm("Reset the demo to sample data?") && act("reset").then(() => setLast(null))} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-muted hover:bg-brand-soft hover:text-ink" title="Reset demo"><Icon name="reset" className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></button>
             <button onClick={async () => { await fetch("/api/login", { method: "DELETE" }); location.href = "/"; }} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-muted hover:bg-brand-soft hover:text-ink" title="Log out"><Icon name="logout" className="h-4 w-4" /><span className="hidden sm:inline">Log out</span></button>
@@ -171,7 +171,7 @@ export default function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 sm:pt-8">
         <div className="rise flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-          <h1 className="font-display text-3xl font-semibold sm:text-4xl">{greet}, <i className="font-normal">Brew Bros</i></h1>
+          <h1 className="font-display text-4xl text-brand sm:text-5xl">{greet}, <span className="text-accent">Brew Bros</span></h1>
           <p className="text-muted"><b className="num text-ink">{d.stats.active}</b> regulars this month · <b className="num text-accent">{d.stats.ready}</b> rewards waiting</p>
         </div>
 
@@ -192,8 +192,8 @@ export default function Dashboard() {
           <div className="space-y-5 lg:sticky lg:top-24">
             <section className={`${card} grain p-5 sm:p-6`}>
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl font-semibold">Add a stamp</h2>
-                <span className="rounded-full bg-sage-soft px-2.5 py-1 text-xs font-medium text-sage">At billing</span>
+                <h2 className="font-display text-3xl text-brand">Add a stamp</h2>
+                <span className="stamp-lite rounded-md border-2 border-accent px-2 py-0.5 text-xs font-bold text-accent uppercase" style={{ "--r": "5deg" }}>At billing</span>
               </div>
               <p className="mt-1 text-sm text-muted">Ask for the mobile number. New numbers get a card automatically.</p>
               <form className="mt-4 space-y-3" onSubmit={async (e) => {
@@ -202,28 +202,29 @@ export default function Dashboard() {
                 if (await stamp(f.get("phone"), f.get("name"))) form.reset();
               }}>
                 <div className="flex gap-2">
-                  <span className="grid place-items-center rounded-2xl border border-line bg-brand-soft/60 px-3 text-lg text-brand-dark">+91</span>
+                  <span className="grid place-items-center rounded-xl border-2 border-line bg-brand-soft px-3 text-lg font-semibold text-brand-dark">+91</span>
                   <input name="phone" required inputMode="numeric" maxLength={13} list="phones" placeholder="Mobile number" className={`${input} num`} aria-label="Customer mobile number" />
                 </div>
                 <datalist id="phones">{d.customers.map((c) => <option key={c.phone} value={c.phone}>{c.name}</option>)}</datalist>
                 <input name="name" maxLength={40} placeholder="Name (only for new customers)" className={`${input} text-base`} aria-label="Customer name" />
-                <button disabled={busy} className={`${btn} flex w-full items-center justify-center gap-2 bg-brand py-4 text-lg text-cream shadow-[0_14px_28px_-16px_var(--color-brand)] hover:bg-brand-dark`}>
+                <button disabled={busy} className={`${btn} flex w-full items-center justify-center gap-2 bg-brand py-4 text-lg text-cream hover:bg-brand-dark`}>
                   <Cup className="h-5 w-5" /> {busy ? "Stamping…" : "Add stamp"}
                 </button>
               </form>
-              {msg && <p className="mt-3 rounded-2xl bg-accent-soft px-4 py-2.5 text-sm text-accent-dark" role="alert">{msg}</p>}
+              {msg && <p className="mt-3 rounded-xl border-2 border-accent bg-accent-soft px-4 py-2.5 text-sm text-accent-dark" role="alert">{msg}</p>}
               {connErr && <p className="mt-3 text-sm text-muted" role="status">{connErr}</p>}
 
               {lc && (
-                <div key={last.customer.visits + lc.phone} className={`pop mt-5 rounded-3xl p-4 ${last.reward ? "shine bg-accent text-cream" : "border border-line bg-white"}`}>
+                <div key={last.customer.visits + lc.phone} className={`pop relative mt-5 rounded-2xl border-2 border-ink p-4 ${last.reward ? "bg-accent text-cream" : "bg-white"}`}>
+                  {last.reward && <SlamStamp className="absolute -top-4 right-3 bg-accent text-cream">Reward!</SlamStamp>}
                   <div className="flex items-center gap-3">
                     {last.reward ? <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-cream/15"><Icon name="gift" /></span> : <Avatar name={lc.name} phone={lc.phone} />}
-                    <span className="min-w-0 leading-tight">
+                    <span className={`min-w-0 leading-tight ${last.reward ? "pr-20" : ""}`}>
                       <span className="block truncate font-semibold">{last.reward ? `${first(lc.name)} unlocked a reward` : `Stamp added for ${lc.name || pretty(lc.phone)}`}</span>
                       <span className={`num block text-sm ${last.reward ? "text-cream/80" : "text-muted"}`}>{last.reward ? reward : `Visit ${lc.visits}`}{lc.earned > lc.redeemed ? ` · ${lc.earned - lc.redeemed} reward ready` : ""}</span>
                     </span>
                   </div>
-                  <div className={`mt-4 rounded-2xl p-3 ${last.reward ? "bg-cream/95 text-ink" : "bg-paper"}`}>
+                  <div className={`mt-4 rounded-xl border-2 p-3 ${last.reward ? "border-ink bg-paper text-ink" : "border-dashed border-line bg-paper"}`}>
                     <Stamps have={last.reward ? need : lc.stamps} need={need} from={last.reward ? need - 1 : lc.stamps - 1} size="h-9 w-9" cols={Math.min(need, 6)} className="gap-1.5" />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -233,7 +234,7 @@ export default function Dashboard() {
                       Send card
                     </Wa>
                     {lc.earned > lc.redeemed && (
-                      <button disabled={busy} onClick={() => act("redeem", { phone: lc.phone })} className={`flex-1 rounded-xl px-3.5 py-2 text-sm font-medium transition ${last.reward ? "bg-cream text-accent-dark hover:bg-white" : "border border-accent text-accent hover:bg-accent-soft"}`}>Give reward now</button>
+                      <button disabled={busy} onClick={() => act("redeem", { phone: lc.phone })} className={`press flex-1 rounded-xl border-2 border-ink px-3.5 py-2 text-sm font-semibold ${last.reward ? "bg-cream text-accent-dark hover:bg-white" : "bg-accent-soft text-accent-dark hover:bg-white"}`}>Give reward now</button>
                     )}
                   </div>
                 </div>
@@ -241,12 +242,12 @@ export default function Dashboard() {
             </section>
 
             <section className={`${card} flex items-center gap-5 p-5`}>
-              <div className="shrink-0 rotate-[-3deg] rounded-2xl bg-kraft p-2.5 pb-2 shadow-[0_10px_20px_-12px_rgb(70_40_15/0.6)]">
+              <div className="shrink-0 rotate-[-3deg] grain rounded-lg border-2 border-ink bg-kraft p-2.5 pb-2 shadow-[3px_3px_0_var(--color-ink)]">
                 {qr ? <img src={qr} alt="QR code that opens the customer sign-up page" className="h-24 w-24 rounded-lg" /> : <span className="block h-24 w-24 rounded-lg bg-paper" />}
                 <p className="mt-1 text-center font-display text-[0.65rem] font-semibold text-brand-dark">Scan for stamps</p>
               </div>
               <div>
-                <h2 className="font-display text-lg font-semibold">Counter QR</h2>
+                <h2 className="font-display text-xl text-brand">Counter QR</h2>
                 <p className="mt-1 text-sm text-muted">Print it for the counter or table tents. Customers scan and get their card.</p>
                 {qr && <a href={qr} download="brew-bros-loyalty-qr.png" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"><Icon name="qr" className="h-4 w-4" />Download QR</a>}
               </div>
@@ -254,10 +255,10 @@ export default function Dashboard() {
           </div>
 
           <section className={`${card} min-w-0 overflow-hidden`}>
-            <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line p-2">
+            <div role="tablist" className="flex gap-1 overflow-x-auto border-b-2 border-dashed border-line p-2">
               {tabs.map(([id, label, n]) => (
                 <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                  className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${tab === id ? "bg-brand text-cream" : "text-muted hover:bg-brand-soft hover:text-ink"}`}>
+                  className={`flex shrink-0 items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-semibold transition ${tab === id ? "border-ink bg-brand text-cream" : "border-transparent text-muted hover:bg-brand-soft hover:text-ink"}`}>
                   {label}{n != null && <span className={`num rounded-full px-2 py-0.5 text-xs ${tab === id ? "bg-cream/20" : "bg-brand-soft"}`}>{n}</span>}
                 </button>
               ))}
@@ -271,17 +272,17 @@ export default function Dashboard() {
                     <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or number" className={`${input} py-2.5 pl-11 text-base`} aria-label="Search customers" />
                   </label>
                 </div>
-                <div className="hidden grid-cols-[minmax(0,1fr)_6rem_8rem_9.5rem_8rem] gap-4 border-y border-line bg-brand-soft/40 px-5 py-2 text-xs text-muted md:grid">
+                <div className="hidden grid-cols-[minmax(0,1fr)_4.5rem_7rem_9.5rem_9rem] gap-4 border-y border-line bg-brand-soft/40 px-5 py-2 text-xs text-muted md:grid">
                   <span>Customer</span><span>Visits</span><span>Last visit</span><span>Card</span><span />
                 </div>
                 <ul className="divide-y divide-line/70">
                   {list.map((c) => (
-                    <li key={c.phone} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors sm:px-5 md:grid-cols-[minmax(0,1fr)_6rem_8rem_9.5rem_8rem] ${lc?.phone === c.phone ? "bg-brand-soft/50" : "hover:bg-cream/70"}`}>
+                    <li key={c.phone} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors sm:px-5 md:grid-cols-[minmax(0,1fr)_4.5rem_7rem_9.5rem_9rem] ${lc?.phone === c.phone ? "bg-brand-soft/50" : "hover:bg-cream/70"}`}>
                       <span className="flex min-w-0 items-center gap-3">
                         <Avatar name={c.name} phone={c.phone} />
                         <span className="min-w-0">
-                          <span className="flex min-w-0 items-center gap-2 font-medium"><span className="truncate">{c.name || "No name"}</span>{c.earned > c.redeemed && <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[0.7rem] font-semibold text-accent-dark">Reward ready</span>}</span>
-                          <span className="num block truncate text-sm text-muted">{pretty(c.phone)}<span className="md:hidden"> · {visits(c.visits)} · {ago(c.last, d.now)}</span></span>
+                          <span className="block truncate font-medium">{c.name || "No name"}</span>
+                          <span className="num block truncate text-sm text-muted">{c.earned > c.redeemed && <span className="mr-1.5 rounded border-[1.5px] border-accent px-1 text-[0.6rem] font-bold text-accent uppercase">Reward ready</span>}{pretty(c.phone)}<span className="md:hidden"> · {visits(c.visits)} · {ago(c.last, d.now)}</span></span>
                         </span>
                       </span>
                       <span className="num hidden text-sm md:block">{c.visits}</span>
@@ -289,8 +290,8 @@ export default function Dashboard() {
                       <span className="col-start-1 row-start-2 pl-13 md:col-start-auto md:row-start-auto md:pl-0"><Dots have={c.stamps} need={need} /></span>
                       <span className="row-span-2 justify-self-end md:row-span-1">
                         {c.earned > c.redeemed
-                          ? <button disabled={busy} onClick={() => act("redeem", { phone: c.phone })} className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-medium text-cream transition hover:bg-accent-dark"><Icon name="gift" className="h-4 w-4" />Give reward</button>
-                          : <button disabled={busy} onClick={() => stamp(c.phone)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium transition hover:border-brand/40 hover:bg-brand-soft"><Icon name="plus" className="h-4 w-4" />Stamp</button>}
+                          ? <button disabled={busy} onClick={() => act("redeem", { phone: c.phone })} className="press inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-ink bg-accent px-3 py-2 text-sm font-semibold text-cream hover:bg-accent-dark"><Icon name="gift" className="h-4 w-4" />Give reward</button>
+                          : <button disabled={busy} onClick={() => stamp(c.phone)} className="inline-flex items-center gap-1.5 rounded-xl border-2 border-line bg-white px-3 py-2 text-sm font-semibold transition hover:border-ink hover:bg-brand-soft"><Icon name="plus" className="h-4 w-4" />Stamp</button>}
                       </span>
                     </li>
                   ))}
@@ -308,7 +309,7 @@ export default function Dashboard() {
                       const s = Math.min(c.stamps, need);
                       const text = `Hi ${first(c.name)}, it's been a while! We miss you at ${d.shop.name}. You have ${s}/${need} stamps, just ${need - s} more for a ${reward.toLowerCase()}. See you soon?`;
                       return (
-                        <li key={c.phone} className="rise flex flex-col rounded-3xl border border-line bg-white p-4" style={{ "--d": `${i * 50}ms` }}>
+                        <li key={c.phone} className="rise flex flex-col rounded-2xl border-2 border-line bg-white p-4" style={{ "--d": `${i * 50}ms` }}>
                           <div className="flex items-center gap-3">
                             <Avatar name={c.name} phone={c.phone} />
                             <span className="min-w-0 flex-1 leading-tight">
@@ -316,7 +317,7 @@ export default function Dashboard() {
                               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">{visits(c.visits)} <Dots have={c.stamps} need={need} /></span>
                             </span>
                             <span className="text-right leading-none">
-                              <span className="num block font-display text-2xl font-semibold text-accent">{daysAway(c.last, d.now)}</span>
+                              <span className="num block font-display text-3xl text-accent">{daysAway(c.last, d.now)}</span>
                               <span className="text-xs text-muted">days away</span>
                             </span>
                           </div>
@@ -342,7 +343,7 @@ export default function Dashboard() {
                       const text = `Hi ${first(c.name)}, ${c.inDays === 0 ? "happy birthday!" : "your birthday is coming up!"} ${d.shop.name} would love to treat you to ${d.bdayOffer}. Just show this message at the counter.`;
                       const [day, mon] = bdayText(c.bday).split(" ");
                       return (
-                        <li key={c.phone} className="rise flex flex-col rounded-3xl border border-line bg-white p-4" style={{ "--d": `${i * 50}ms` }}>
+                        <li key={c.phone} className="rise flex flex-col rounded-2xl border-2 border-line bg-white p-4" style={{ "--d": `${i * 50}ms` }}>
                           <div className="flex items-center gap-3">
                             <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl leading-none ${c.inDays === 0 ? "bg-accent text-cream" : "bg-brand-soft text-brand-dark"}`}>
                               <span className="text-center"><span className="num block font-display text-xl font-semibold">{day}</span><span className="text-[0.65rem]">{mon}</span></span>
